@@ -1,0 +1,30 @@
+# BackupSelection with Advanced Conditions
+# Uses advanced conditions for flexible resource selection
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: advanced-selection
+spec:
+  backupPlanRef:
+    from:
+      name: daily-backup-plan
+  backupSelection:
+    selectionName: advanced-conditions
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # Use advanced conditions for more flexible selection
+    conditions:
+      # Include resources where Environment tag equals "production"
+      stringEquals:
+        - conditionKey: "aws:ResourceTag/Environment"
+          conditionValue: "production"
+      # Include resources where Team tag starts with "platform-"
+      stringLike:
+        - conditionKey: "aws:ResourceTag/Team"
+          conditionValue: "platform-*"
+      # Exclude resources where Backup tag equals "false"
+      stringNotEquals:
+        - conditionKey: "aws:ResourceTag/Backup"
+          conditionValue: "false"
+    # Explicitly exclude specific resources
+    notResources:
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/temp-*"

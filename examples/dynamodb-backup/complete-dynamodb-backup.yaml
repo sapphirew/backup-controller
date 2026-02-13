@@ -1,0 +1,63 @@
+# Complete DynamoDB Backup Configuration
+# This manifest creates all resources needed to back up DynamoDB tables
+#
+# Prerequisites:
+# 1. Create IAM role for AWS Backup (see README.md)
+# 2. Tag DynamoDB tables with backup=true
+# 3. Update account ID and region in this file
+---
+# Step 1: Create a BackupVault to store recovery points
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupVault
+metadata:
+  name: dynamodb-backup-vault
+spec:
+  backupVaultName: dynamodb-backup-vault
+  backupVaultTags:
+    Purpose: dynamodb-backups
+    ManagedBy: ack-backup-controller
+---
+# Step 2: Create a BackupPlan with daily backups
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: dynamodb-backup-plan
+spec:
+  backupPlan:
+    backupPlanName: dynamodb-daily-backup
+    rules:
+      - ruleName: daily-backup
+        targetBackupVaultName: dynamodb-backup-vault
+        # Daily at 3:00 AM UTC
+        scheduleExpression: "cron(0 3 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 120
+        lifecycle:
+          # Keep backups for 30 days
+          deleteAfterDays: 30
+        recoveryPointTags:
+          BackupType: scheduled
+          ResourceType: DynamoDB
+  backupPlanTags:
+    ResourceType: DynamoDB
+    Schedule: daily
+---
+# Step 3: Create a BackupSelection to select DynamoDB tables
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: dynamodb-backup-selection
+spec:
+  # Reference the backup plan created above
+  backupPlanRef:
+    from:
+      name: dynamodb-backup-plan
+  backupSelection:
+    selectionName: dynamodb-tables
+    # Replace with your AWS account ID
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # Select DynamoDB tables by tag
+    listOfTags:
+      - conditionType: STRINGEQUALS
+        conditionKey: backup
+        conditionValue: "true"

@@ -1,0 +1,14 @@
+# BackupSelection with Direct Plan ID
+# Uses backupPlanID directly instead of a reference
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: direct-plan-id-selection
+spec:
+  # Use the plan ID directly (get from BackupPlan status.backupPlanID)
+  backupPlanID: "12345678-1234-1234-1234-123456789012"
+  backupSelection:
+    selectionName: direct-plan-selection
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    resources:
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/my-table"

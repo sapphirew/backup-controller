@@ -1,0 +1,66 @@
+# DynamoDB Cross-Region Backup Configuration
+# Creates backups with cross-region copy for disaster recovery
+#
+# Prerequisites:
+# 1. Create a backup vault in the DR region (us-east-1 in this example)
+# 2. Ensure IAM role has cross-region permissions
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupVault
+metadata:
+  name: dynamodb-primary-vault
+spec:
+  backupVaultName: dynamodb-primary-vault
+  backupVaultTags:
+    Purpose: dynamodb-dr
+    Region: primary
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: dynamodb-dr-plan
+spec:
+  backupPlan:
+    backupPlanName: dynamodb-cross-region
+    rules:
+      - ruleName: daily-with-dr-copy
+        targetBackupVaultName: dynamodb-primary-vault
+        # Daily at 2:00 AM UTC
+        scheduleExpression: "cron(0 2 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 180
+        lifecycle:
+          deleteAfterDays: 30
+        # Copy to DR region
+        copyActions:
+          # Replace with your DR region vault ARN
+          - destinationBackupVaultARN: arn:aws:backup:us-east-1:123456789012:backup-vault:dynamodb-dr-vault
+            lifecycle:
+              # Keep DR copies for 30 days
+              deleteAfterDays: 30
+        recoveryPointTags:
+          BackupType: scheduled
+          DisasterRecovery: enabled
+  backupPlanTags:
+    DisasterRecovery: enabled
+    DRRegion: us-east-1
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: dynamodb-dr-selection
+spec:
+  backupPlanRef:
+    from:
+      name: dynamodb-dr-plan
+  backupSelection:
+    selectionName: dynamodb-dr-tables
+    # Replace with your AWS account ID
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # Select production DynamoDB tables
+    conditions:
+      stringEquals:
+        - conditionKey: "aws:ResourceTag/Environment"
+          conditionValue: "production"
+        - conditionKey: "aws:ResourceTag/DisasterRecovery"
+          conditionValue: "required"

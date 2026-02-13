@@ -1,0 +1,21 @@
+# Daily Backup Plan Example
+# Creates a backup plan with daily backups and 30-day retention
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: daily-backup-plan
+spec:
+  backupPlan:
+    backupPlanName: daily-backup
+    rules:
+      - ruleName: daily-rule
+        targetBackupVaultName: basic-vault
+        # Run daily at 5:00 AM UTC
+        scheduleExpression: "cron(0 5 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 180
+        lifecycle:
+          deleteAfterDays: 30
+  backupPlanTags:
+    Schedule: daily
+    RetentionDays: "30"

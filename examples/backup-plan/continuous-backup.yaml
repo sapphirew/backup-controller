@@ -1,0 +1,24 @@
+# Continuous Backup Plan (Point-in-Time Recovery)
+# Creates a backup plan with continuous backup enabled for PITR
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: continuous-backup-plan
+spec:
+  backupPlan:
+    backupPlanName: continuous-backup
+    rules:
+      - ruleName: continuous-rule
+        targetBackupVaultName: basic-vault
+        # Continuous backup doesn't use schedule expression
+        # but requires one for the rule
+        scheduleExpression: "cron(0 5 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 180
+        # Enable continuous backup for point-in-time recovery
+        enableContinuousBackup: true
+        lifecycle:
+          deleteAfterDays: 35
+  backupPlanTags:
+    BackupType: continuous
+    PITR: enabled

@@ -1,0 +1,20 @@
+# BackupSelection by Resource ARNs
+# Selects specific resources by their ARNs
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: specific-resources-selection
+spec:
+  # Reference the backup plan by name
+  backupPlanRef:
+    from:
+      name: daily-backup-plan
+  backupSelection:
+    selectionName: specific-resources
+    # Replace with your backup service role ARN
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # List specific resource ARNs to back up
+    resources:
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/users"
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/orders"
+      - "arn:aws:ec2:us-west-2:123456789012:volume/vol-1234567890abcdef0"

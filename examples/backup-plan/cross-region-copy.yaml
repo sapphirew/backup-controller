@@ -1,0 +1,26 @@
+# Cross-Region Copy Backup Plan
+# Creates a backup plan with cross-region copy for disaster recovery
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: cross-region-backup-plan
+spec:
+  backupPlan:
+    backupPlanName: cross-region-backup
+    rules:
+      - ruleName: daily-with-copy
+        targetBackupVaultName: encrypted-vault
+        scheduleExpression: "cron(0 5 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 180
+        lifecycle:
+          deleteAfterDays: 30
+        # Copy to DR region
+        copyActions:
+          - destinationBackupVaultARN: arn:aws:backup:us-east-1:123456789012:backup-vault:dr-vault
+            lifecycle:
+              deleteAfterDays: 30
+  backupPlanTags:
+    Schedule: daily
+    DisasterRecovery: enabled
+    CopyRegion: us-east-1

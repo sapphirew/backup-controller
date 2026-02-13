@@ -1,0 +1,54 @@
+# DynamoDB Point-in-Time Recovery (PITR) Configuration
+# Enables continuous backup for point-in-time recovery
+#
+# Note: Continuous backup retention is limited to 35 days maximum
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupVault
+metadata:
+  name: dynamodb-pitr-vault
+spec:
+  backupVaultName: dynamodb-pitr-vault
+  backupVaultTags:
+    Purpose: dynamodb-pitr
+    BackupType: continuous
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: dynamodb-pitr-plan
+spec:
+  backupPlan:
+    backupPlanName: dynamodb-pitr
+    rules:
+      - ruleName: continuous-backup
+        targetBackupVaultName: dynamodb-pitr-vault
+        # Schedule is required but continuous backup runs independently
+        scheduleExpression: "cron(0 0 ? * * *)"
+        startWindowMinutes: 60
+        completionWindowMinutes: 120
+        # Enable continuous backup for PITR
+        enableContinuousBackup: true
+        lifecycle:
+          # Maximum retention for continuous backup is 35 days
+          deleteAfterDays: 35
+  backupPlanTags:
+    BackupType: continuous
+    PITR: enabled
+---
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: dynamodb-pitr-selection
+spec:
+  backupPlanRef:
+    from:
+      name: dynamodb-pitr-plan
+  backupSelection:
+    selectionName: dynamodb-pitr-tables
+    # Replace with your AWS account ID
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # Select specific critical tables for PITR
+    resources:
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/critical-table-1"
+      - "arn:aws:dynamodb:us-west-2:123456789012:table/critical-table-2"

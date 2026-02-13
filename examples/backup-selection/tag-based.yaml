@@ -1,0 +1,21 @@
+# BackupSelection by Tags
+# Selects resources based on tag conditions
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupSelection
+metadata:
+  name: tag-based-selection
+spec:
+  backupPlanRef:
+    from:
+      name: daily-backup-plan
+  backupSelection:
+    selectionName: tagged-resources
+    iamRoleARN: arn:aws:iam::123456789012:role/AWSBackupDefaultServiceRole
+    # Select resources with specific tags
+    listOfTags:
+      - conditionType: STRINGEQUALS
+        conditionKey: backup
+        conditionValue: "true"
+      - conditionType: STRINGEQUALS
+        conditionKey: Environment
+        conditionValue: production

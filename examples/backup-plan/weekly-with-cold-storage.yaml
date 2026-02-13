@@ -1,0 +1,25 @@
+# Weekly Backup Plan with Cold Storage Transition
+# Creates a backup plan with weekly backups, cold storage transition, and 1-year retention
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupPlan
+metadata:
+  name: weekly-backup-plan
+spec:
+  backupPlan:
+    backupPlanName: weekly-backup
+    rules:
+      - ruleName: weekly-rule
+        targetBackupVaultName: encrypted-vault
+        # Run every Sunday at 2:00 AM UTC
+        scheduleExpression: "cron(0 2 ? * SUN *)"
+        startWindowMinutes: 120
+        completionWindowMinutes: 360
+        lifecycle:
+          # Move to cold storage after 30 days
+          moveToColdStorageAfterDays: 30
+          # Delete after 365 days (must be at least 90 days after cold storage transition)
+          deleteAfterDays: 365
+  backupPlanTags:
+    Schedule: weekly
+    RetentionDays: "365"
+    ColdStorage: enabled

@@ -1,0 +1,11 @@
+# Basic BackupVault Example
+# Creates a simple backup vault with default encryption
+apiVersion: backup.services.k8s.aws/v1alpha1
+kind: BackupVault
+metadata:
+  name: basic-vault
+spec:
+  backupVaultName: basic-vault
+  backupVaultTags:
+    Environment: development
+    Team: platform
