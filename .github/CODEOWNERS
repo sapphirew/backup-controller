@@ -1,0 +1,14 @@
+# AWS Controllers for Kubernetes - Backup Controller
+# See https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# Default owners for everything in the repo
+* @aws-controllers-k8s/core-contributors
+
+# API definitions
+/apis/ @aws-controllers-k8s/core-contributors
+
+# Helm chart
+/helm/ @aws-controllers-k8s/core-contributors
+
+# Generator configuration
+generator.yaml @aws-controllers-k8s/core-contributors
